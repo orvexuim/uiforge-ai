@@ -1,7 +1,7 @@
 version: '3.9'
 
 services:
-  # React frontend
+  # React frontend (Vite)
   frontend:
     build:
       context: ./frontend
@@ -28,8 +28,10 @@ services:
     env_file:
       - ./backend/.env
     depends_on:
-      - db
-      - redis
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
     volumes:
       - ./backend:/app
 
@@ -44,8 +46,13 @@ services:
       - pgdata:/var/lib/postgresql/data
     ports:
       - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uiforge"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
-  # Redis (rate limiting + caching)
+  # Redis
   redis:
     image: redis:7-alpine
     ports:
